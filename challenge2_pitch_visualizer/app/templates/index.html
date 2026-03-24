@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Pitch Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Newsreader:opsz,wght@6..72,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7fbff;
+      --surface: #ffffff;
+      --border: #d6e6ff;
+      --border-strong: #b8d3ff;
+      --blue: #1555c0;
+      --blue-soft: #2c70dd;
+      --muted: #4e668a;
+      --text: #0d2b58;
+      --ok: #1f9b64;
+      --warn: #b97a00;
+      --bad: #c83246;
+      --shadow: 0 10px 30px rgba(28, 86, 168, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Manrope', sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #fafdff 0%, #f3f8ff 100%);
+      overflow-x: hidden;
+    }
+
+    .stars {
+      display: none;
+    }
+
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      animation: twinkle 4s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.4); }
+    }
+
+    .page { width: min(1080px, 92vw); margin: 30px auto 56px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #eef5ff;
+      color: var(--blue);
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      box-shadow: 0 0 0 4px rgba(44, 112, 221, 0.14);
+    }
+
+    h1 {
+      margin: 16px 0 8px;
+      font-family: 'Newsreader', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      line-height: 1.06;
+      color: #0f3c82;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      max-width: 700px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #5a76a7;
+      margin-bottom: 8px;
+      font-family: 'Manrope', sans-serif;
+      font-weight: 700;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      padding: 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--blue-soft);
+      box-shadow: 0 0 0 4px rgba(44, 112, 221, 0.13);
+    }
+
+    .counter {
+      margin-top: 8px;
+      text-align: right;
+      font-size: 13px;
+      color: var(--ok);
+    }
+
+    .styles {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (min-width: 920px) {
+      .styles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .style-card {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 0;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+      position: relative;
+    }
+
+    .style-card:hover { transform: translateY(-2px); }
+
+    .style-top { height: 64px; }
+    .style-body { padding: 12px; }
+    .style-title { font-weight: 800; margin-bottom: 6px; color: #113b80; }
+    .style-desc { color: #4d6488; font-size: 13px; min-height: 36px; }
+
+    .style-card.selected {
+      border-color: var(--blue-soft);
+      box-shadow: 0 0 0 2px rgba(44, 112, 221, 0.18);
+    }
+
+    .check {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: #ffffff;
+      background: var(--blue-soft);
+      opacity: 0;
+      transition: opacity .2s ease;
+    }
+
+    .style-card.selected .check { opacity: 1; }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #1d66cf, #2f7cec);
+      box-shadow: 0 8px 22px rgba(29, 102, 207, 0.22);
+      position: relative;
+      transition: transform .15s ease, filter .15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+    .pulse-ring::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border: 1px solid rgba(29, 102, 207, 0.4);
+      border-radius: 14px;
+      animation: pulse 2s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(1.05); opacity: 0; }
+    }
+
+    .hidden { display: none; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .step {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      color: #5b7094;
+      font-size: 13px;
+      position: relative;
+      background: #f8fbff;
+    }
+
+    .step.active { border-color: var(--blue-soft); color: var(--blue-soft); }
+    .step.done { border-color: var(--ok); color: var(--ok); }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .panel {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      box-shadow: 0 6px 20px rgba(28, 86, 168, 0.1);
+      transform: translateY(10px);
+      opacity: 0;
+      animation: rise .35s ease forwards;
+      cursor: pointer;
+      position: relative;
+    }
+
+    @keyframes rise {
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .panel img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #f0f5ff;
+    }
+
+    .panel-caption {
+      padding: 10px;
+      font-size: 14px;
+      color: #234878;
+    }
+
+    .panel-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      color: #ffffff;
+      background: rgba(30, 96, 189, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .status {
+      margin: 10px 0;
+      color: #4e668a;
+    }
+
+    .error {
+      border: 1px solid #f1bcc6;
+      background: #fff4f6;
+      color: #ab1f3d;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .result-actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .link-btn {
+      display: inline-block;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 800;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2f7cec, #1d66cf);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 37, 67, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-card {
+      width: min(1100px, 95vw);
+      max-height: 90vh;
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 12px;
+    }
+
+    .lightbox img {
+      width: 100%;
+      border-radius: 10px;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+
+    .mono { font-family: Consolas, Monaco, 'Andale Mono', monospace; color: #4a6085; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="badge"><span class="badge-dot"></span>DARWIX AI CAMPUS · CHALLENGE 2</div>
+    <h1>The Pitch Visualizer</h1>
+    <p class="subtitle">Transform your narrative into a visual storyboard.</p>
+
+    <section class="card">
+      <label class="label" for="textInput">Your Narrative</label>
+      <textarea id="textInput" maxlength="2000" placeholder="Paste your story here... (3-5 sentences work best)"></textarea>
+      <div class="counter" id="counter">0 / 2000</div>
+    </section>
+
+    <section class="card">
+      <div class="label">Select Visual Style</div>
+      <div class="styles" id="styleGrid">
+        {% for s in styles %}
+        <button type="button" class="style-card {% if s.id == 'cinematic' %}selected{% endif %}" data-style="{{ s.id }}" onclick="selectStyle('{{ s.id }}')">
+          <div class="style-top" style="background: {{ s.preview_gradient }}"></div>
+          <div class="style-body">
+            <div class="style-title">{{ s.label }}</div>
+            <div class="style-desc">{{ s.description }}</div>
+          </div>
+          <div class="check">OK</div>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <button id="generateBtn" class="btn pulse-ring" onclick="generateStoryboard()">Generate Storyboard</button>
+      <div id="status" class="status"></div>
+      <div id="errorBox" class="error hidden"></div>
+    </section>
+
+    <section id="progressSection" class="card hidden">
+      <div class="steps">
+        <div class="step" id="step-segmenting">Segmenting</div>
+        <div class="step" id="step-enhancing">Enhancing</div>
+        <div class="step" id="step-generating">Generating</div>
+        <div class="step" id="step-complete">Complete</div>
+      </div>
+      <div class="grid" id="resultGrid"></div>
+      <div class="result-actions" id="resultActions"></div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+    <div class="lightbox-card">
+      <img id="lightboxImg" src="" alt="panel" />
+      <h3 id="lightboxCaption"></h3>
+      <div class="mono" id="lightboxPrompt"></div>
+    </div>
+  </div>
+
+  <script>
+    const textInput = document.getElementById('textInput');
+    const counter = document.getElementById('counter');
+    const generateBtn = document.getElementById('generateBtn');
+    const statusEl = document.getElementById('status');
+    const errorBox = document.getElementById('errorBox');
+    const progressSection = document.getElementById('progressSection');
+    const resultGrid = document.getElementById('resultGrid');
+    const resultActions = document.getElementById('resultActions');
+
+    let selectedStyle = 'cinematic';
+    let eventSource = null;
+
+    function updateCounter() {
+      const count = textInput.value.length;
+      counter.textContent = count + ' / 2000';
+      if (count < 1600) counter.style.color = 'var(--ok)';
+      else if (count < 1800) counter.style.color = 'var(--warn)';
+      else counter.style.color = 'var(--bad)';
+    }
+
+    function selectStyle(id) {
+      selectedStyle = id;
+      document.querySelectorAll('.style-card').forEach(card => {
+        card.classList.toggle('selected', card.dataset.style === id);
+      });
+    }
+
+    function updateStep(step) {
+      ['segmenting', 'enhancing', 'generating', 'complete'].forEach((name, idx, all) => {
+        const el = document.getElementById('step-' + name);
+        el.classList.remove('active', 'done');
+        if (name === step) el.classList.add('active');
+        if (all.indexOf(step) > idx) el.classList.add('done');
+      });
+      if (step === 'complete') {
+        document.getElementById('step-complete').classList.add('done');
+      }
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+    }
+
+    function clearError() {
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+    }
+
+    function renderPanel(scene) {
+      const card = document.createElement('article');
+      card.className = 'panel';
+      card.onclick = () => showLightbox(scene);
+      card.innerHTML = `
+        <span class="panel-badge">${String(scene.index).padStart(2, '0')}</span>
+        <img src="${scene.image_url}" alt="Panel ${scene.index}" />
+        <div class="panel-caption">${scene.original_text}</div>
+      `;
+      resultGrid.appendChild(card);
+    }
+
+    function showLightbox(scene) {
+      const box = document.getElementById('lightbox');
+      document.getElementById('lightboxImg').src = scene.image_url;
+      document.getElementById('lightboxCaption').textContent = scene.original_text;
+      document.getElementById('lightboxPrompt').textContent = scene.engineered_prompt;
+      box.classList.add('open');
+    }
+
+    function closeLightbox(event) {
+      if (event.target.id === 'lightbox') {
+        document.getElementById('lightbox').classList.remove('open');
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        document.getElementById('lightbox').classList.remove('open');
+      }
+    });
+
+    function subscribeSSE(storyboardId) {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource('/stream/' + storyboardId);
+
+      eventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'progress') {
+            if (data.step === 'segmenting') updateStep('segmenting');
+            if (data.step === 'enhancing') updateStep('enhancing');
+            if (data.step === 'generating') updateStep('generating');
+            statusEl.textContent = 'Status: ' + data.step;
+          }
+          if (data.type === 'panel') {
+            updateStep('generating');
+            renderPanel(data.scene);
+          }
+          if (data.type === 'complete') {
+            updateStep('complete');
+            statusEl.textContent = 'Completed in ' + (data.processing_time_ms || '?') + ' ms';
+            resultActions.innerHTML = `
+              <a class="link-btn" href="${data.html_url}" target="_blank" rel="noreferrer">View Full Storyboard</a>
+              <span>${data.total || resultGrid.children.length} panels</span>
+            `;
+            eventSource.close();
+          }
+          if (data.type === 'error') {
+            showError(data.message || 'Streaming failed');
+            eventSource.close();
+          }
+        } catch (err) {
+          showError('Malformed stream event received.');
+        }
+      };
+
+      eventSource.onerror = () => {
+        statusEl.textContent = 'Waiting for stream updates...';
+      };
+    }
+
+    async function generateStoryboard() {
+      clearError();
+      const text = textInput.value.trim();
+      if (text.length < 20) {
+        showError('Please provide at least 20 characters.');
+        return;
+      }
+
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Generating storyboard...';
+      generateBtn.classList.remove('pulse-ring');
+      statusEl.textContent = 'Starting generation...';
+      progressSection.classList.remove('hidden');
+      resultGrid.innerHTML = '';
+      resultActions.innerHTML = '';
+      updateStep('segmenting');
+
+      try {
+        const response = await fetch('/generate/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, style: selectedStyle })
+        });
+
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.detail || 'Generation request failed');
+        }
+
+        const payload = await response.json();
+        subscribeSSE(payload.storyboard_id);
+      } catch (err) {
+        showError(err.message || 'Generation failed.');
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Generate Storyboard';
+        generateBtn.classList.add('pulse-ring');
+      }
+    }
+
+    textInput.addEventListener('input', updateCounter);
+    updateCounter();
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+version: "3.9"
+
+services:
+  pitch-visualizer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - APP_ENV=development
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8001
+      - LOG_LEVEL=INFO
+      # - GEMINI_API_KEY=your_key_here
+      # - HF_TOKEN=your_token_here
+    volumes:
+      - ./outputs:/app/outputs
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: pitch-visualizer
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: APP_ENV
+        value: production
+      - key: APP_PORT
+        value: "8001"
+      - key: LOG_LEVEL
+        value: INFO
+    disk:
+      name: storyboards
+      mountPath: /app/outputs
+      sizeGB: 1
